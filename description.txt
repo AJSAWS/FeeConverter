@@ -1,0 +1,112 @@
+========================================================
+  FeeConverter — Documentation
+========================================================
+
+OVERVIEW
+--------
+FeeConverter is a Python script (main.py) that automates the
+conversion of Jira-exported client data into a structured Excel
+fee file, following the layout defined in the MARCH.xlsx template.
+
+It reads a CSV export of Jira issues, extracts client account
+numbers and timestamps, and writes them into a new Excel workbook
+ready for billing/fee processing.
+
+
+PROJECT STRUCTURE
+-----------------
+FeeConverter/
+├── main.py                  – Main script (entry point)
+├── description.txt          – This documentation file
+├── requirements.txt         – Python package dependencies
+├── FeeConverter_Output.xlsx – Generated output file (created on run)
+└── Data/
+    ├── AJS Global (2).csv   – Jira CSV export (source data, Target A)
+    └── MARCH.xlsx           – Excel billing template (Target B)
+
+
+HOW IT WORKS
+------------
+1. LOAD SOURCE FILES
+   - Target A: reads "Data/AJS Global (2).csv" — a Jira issue export.
+   - Target B: reads "Data/MARCH.xlsx" — the billing template whose
+     row-2 headers define the output column structure.
+
+2. EXTRACT ACCOUNT NUMBERS & DATES
+   - Scans column T ("Custom field (Organizations)") in the CSV for
+     entries matching the pattern C followed by exactly 5 digits
+     (e.g. "C02229 - AKA Attorneys" → "C02229").
+   - For each matched row, the corresponding value from column O
+     ("Updated") is parsed as a datetime and paired with the account
+     number. Rows without a C-number (e.g. "AJS Global") are skipped.
+
+3. BUILD OUTPUT WORKBOOK
+   - Creates a new Excel workbook mirroring the MARCH.xlsx structure:
+       Row 1  → blank row (matches template)
+       Row 2  → bold column headers taken from MARCH.xlsx row 2:
+                Account Number | Date | Feebook | Code | Narration | Units
+       Row 3+ → one row per extracted client:
+                  Column A (Account Number) – extracted C number
+                  Column B (Date)           – parsed "Updated" datetime
+                  Column C (Feebook)        – hardcoded value 307
+                  Columns D–F               – left blank for manual entry
+
+4. SAVE OUTPUT
+   - Saves the workbook as "FeeConverter_Output.xlsx" in the root
+     FeeConverter directory, ready for import or further editing.
+
+
+HOW TO USE
+----------
+Prerequisites:
+  - Python 3.x installed
+  - Dependencies installed (see requirements.txt)
+
+  Install dependencies:
+      pip install -r requirements.txt
+
+Place source files:
+  - Put the Jira CSV export in:   Data/AJS Global (2).csv
+  - Put the billing template in:  Data/MARCH.xlsx
+
+Run the script:
+      python main.py
+
+The script will print a summary of extracted account/date pairs and
+confirm the output path when complete. The output file
+"FeeConverter_Output.xlsx" will be created (or overwritten) in the
+FeeConverter directory.
+
+
+CONFIGURATION
+-------------
+The following values are currently hardcoded and can be adjusted
+directly in main.py:
+
+  | Item              | Location in main.py        | Current Value        |
+  |-------------------|----------------------------|----------------------|
+  | C-number pattern  | pattern = r'C\d{5}'        | C + 5 digits         |
+  | Date format       | format='%d/%b/%y %I:%M %p' | e.g. 11/Mar/26 9:19  |
+  | Feebook code      | row = [acct, dt, 307]      | 307                  |
+  | Output filename   | output_path = '...'        | FeeConverter_Output  |
+  | Source CSV        | pd.read_csv('Data/...')    | AJS Global (2).csv   |
+  | Template Excel    | pd.read_excel('Data/...')  | MARCH.xlsx           |
+
+
+DEPENDENCIES
+------------
+See requirements.txt for pinned versions.
+
+  pandas   – CSV/Excel reading, date parsing
+  openpyxl – Excel workbook creation and styling (bold headers)
+
+
+NOTES
+-----
+- If a client row in the CSV has no C-number in column T it is
+  intentionally excluded from the output.
+- The "Updated" timestamp is preserved as a full datetime in the
+  Excel Date column; Excel will format it according to the workbook's
+  cell format settings.
+- Column T.1 ("Custom field (Organizations).1") is present in the
+  CSV but is not currently used for extraction.

@@ -1,0 +1,3 @@
+Concatenation of Organizations columns also remove any AJS Global Organizations. See if there is a way to designate and remove the error messages from AJS as well in the final output
+
+S00186 remember to add consideration for the S numbers as well. Use the same sequence logic to locate all C and S numbers within the output with their respective time data.
